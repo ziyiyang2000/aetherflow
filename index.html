@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="AetherFlow — a node-based visual programming studio for procedural art and motion graphics, running entirely in the browser."
+    />
+    <meta name="theme-color" content="#07070f" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <title>AetherFlow · Node-Based Generative Art Studio</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+          <defs>
+            <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#22d3ee" />
+              <stop offset="0.5" stop-color="#8b5cf6" />
+              <stop offset="1" stop-color="#f472b6" />
+            </linearGradient>
+          </defs>
+          <path
+            d="M6 22 C 12 22, 10 10, 16 10 S 20 22, 26 22"
+            fill="none"
+            stroke="url(#lg)"
+            stroke-width="2.4"
+            stroke-linecap="round"
+          />
+          <circle cx="6" cy="22" r="3.2" fill="#22d3ee" />
+          <circle cx="16" cy="10" r="3.2" fill="#8b5cf6" />
+          <circle cx="26" cy="22" r="3.2" fill="#f472b6" />
+        </svg>
+        <div>
+          <div class="brand-name">AETHERFLOW</div>
+          <div class="brand-sub" data-i18n="tagline">Node-Based Generative Art Studio</div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="menu">
+          <button id="templates-btn" class="btn" data-i18n="templates">Templates ▾</button>
+          <div id="templates-menu" class="menu-list" hidden></div>
+        </div>
+        <span class="sep"></span>
+        <button id="undo" class="btn icon" title="Undo (Ctrl+Z)">↶</button>
+        <button id="redo" class="btn icon" title="Redo (Ctrl+Shift+Z)">↷</button>
+        <span class="sep"></span>
+        <button id="fit" class="btn" data-i18n="fit">Fit view</button>
+        <button id="layout" class="btn" data-i18n="layout">Auto layout</button>
+        <span class="sep"></span>
+        <button id="save" class="btn" data-i18n="save">Save JSON</button>
+        <button id="open" class="btn" data-i18n="open">Open</button>
+        <button id="share" class="btn" data-i18n="share">Share link</button>
+        <input id="file" type="file" accept="application/json,.json" hidden />
+      </div>
+
+      <div class="top-actions">
+        <span id="stats" class="stats"></span>
+        <button id="lang" class="btn ghost">中文</button>
+        <button id="help" class="btn ghost">?</button>
+      </div>
+    </header>
+
+    <aside class="library" id="library">
+      <input id="search" class="search" type="search" placeholder="Search nodes…" autocomplete="off" />
+      <div id="library-list"></div>
+      <p class="hint" data-i18n="libraryHint">Double-click a node to add it, or drag it onto the canvas.</p>
+    </aside>
+
+    <main class="canvas" id="canvas">
+      <div class="grid" id="grid"></div>
+      <div class="world" id="world">
+        <svg class="wires" id="wires"></svg>
+        <div class="nodes" id="nodes"></div>
+      </div>
+      <div class="zoom-badge" id="zoom-badge">100%</div>
+    </main>
+
+    <aside class="preview-panel" id="preview-panel">
+      <div class="preview-head">
+        <span data-i18n="output">Output</span>
+        <select id="resolution" title="Preview resolution">
+          <option value="256">256 px</option>
+          <option value="384" selected>384 px</option>
+          <option value="512">512 px</option>
+        </select>
+      </div>
+      <div class="preview-frame"><canvas id="preview" width="384" height="384"></canvas></div>
+      <div class="transport">
+        <button id="play" class="btn primary icon" title="Play / pause (Space)">❚❚</button>
+        <button id="restart" class="btn icon" title="Restart timeline">⏮</button>
+        <input id="timeline" type="range" min="0" max="60" step="0.01" value="0" />
+        <output id="time-label">0.00s</output>
+      </div>
+      <div class="export-row">
+        <button id="export-png" class="btn" data-i18n="exportPng">Export PNG</button>
+        <select id="export-size">
+          <option value="1024">1024²</option>
+          <option value="2048" selected>2048²</option>
+          <option value="4096">4096²</option>
+        </select>
+        <button id="record" class="btn" data-i18n="record">● Record 6s WebM</button>
+      </div>
+      <div class="perf" id="perf"></div>
+
+      <div class="inspector" id="inspector"></div>
+    </aside>
+
+    <div class="toast" id="toast" hidden></div>
+    <div class="mobile-note" data-i18n="mobileNote">
+      AetherFlow is a node editor designed for desktop screens with a mouse or trackpad.
+    </div>
+
+    <dialog id="help-dialog">
+      <h2>AETHERFLOW</h2>
+      <p data-i18n="helpIntro">
+        Build images by wiring nodes together. Each node computes a value for every pixel; the Output node shows the
+        result. Connect an output port (right side) to an input port (left side) by dragging.
+      </p>
+      <table class="keys">
+        <tr>
+          <td data-i18n="kAdd">Double-click node in library</td>
+          <td data-i18n="kAddD">Add a node</td>
+        </tr>
+        <tr>
+          <td data-i18n="kDrag">Drag node header</td>
+          <td data-i18n="kDragD">Move node</td>
+        </tr>
+        <tr>
+          <td data-i18n="kWire">Drag from a port</td>
+          <td data-i18n="kWireD">Connect; drop on a wire's input to replace it</td>
+        </tr>
+        <tr>
+          <td data-i18n="kCanvas">Drag empty canvas / wheel</td>
+          <td data-i18n="kCanvasD">Pan / zoom</td>
+        </tr>
+        <tr>
+          <td><kbd>Del</kbd></td>
+          <td data-i18n="kDel">Delete selected node</td>
+        </tr>
+        <tr>
+          <td><kbd>Ctrl</kbd>+<kbd>D</kbd></td>
+          <td data-i18n="kDup">Duplicate selected node</td>
+        </tr>
+        <tr>
+          <td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td>
+          <td data-i18n="kUndo">Undo / redo</td>
+        </tr>
+        <tr>
+          <td><kbd>Space</kbd></td>
+          <td data-i18n="kPlay">Play / pause animation</td>
+        </tr>
+        <tr>
+          <td><kbd>F</kbd></td>
+          <td data-i18n="kFit">Fit graph in view</td>
+        </tr>
+      </table>
+      <form method="dialog"><button class="btn primary" data-i18n="close">Close</button></form>
+    </dialog>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
